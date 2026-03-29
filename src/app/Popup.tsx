@@ -49,8 +49,19 @@ export default function Popup({ title, color, onClose, onSwitchToBottom, initial
         left: el.offsetLeft,
         width: el.offsetWidth,
       });
-      // Scroll tab into view within the tab bar
-      el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: animated ? 'smooth' : 'instant' });
+      // Scroll tab bar based on position
+      const bar = tabBarRef.current;
+      if (bar) {
+        const behavior: ScrollBehavior = animated ? 'smooth' : 'instant';
+        if (activeTab === 0) {
+          bar.scrollTo({ left: 0, behavior });
+        } else if (activeTab === tabs.length - 1) {
+          bar.scrollTo({ left: bar.scrollWidth, behavior });
+        } else {
+          const center = el.offsetLeft - bar.offsetWidth / 2 + el.offsetWidth / 2;
+          bar.scrollTo({ left: center, behavior });
+        }
+      }
     }
   }, [activeTab]);
 

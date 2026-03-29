@@ -173,16 +173,28 @@ requestAnimationFrame       ← paint 後才加上 transition class
 
 ### 切換 Tab 時自動捲動
 
+依照選中 Tab 的位置採用不同捲動策略：
+
 ```tsx
-el.scrollIntoView({
-  block: 'nearest',
-  inline: 'nearest',
-  behavior: animated ? 'smooth' : 'instant',
-});
+const bar = tabBarRef.current;
+if (bar) {
+  const behavior: ScrollBehavior = animated ? 'smooth' : 'instant';
+  if (activeTab === 0) {
+    bar.scrollTo({ left: 0, behavior });                              // 第一個 → 捲到最左
+  } else if (activeTab === tabs.length - 1) {
+    bar.scrollTo({ left: bar.scrollWidth, behavior });                // 最後一個 → 捲到最右
+  } else {
+    const center = el.offsetLeft - bar.offsetWidth / 2 + el.offsetWidth / 2;
+    bar.scrollTo({ left: center, behavior });                         // 其他 → 置中
+  }
+}
 ```
 
+- **第一個 Tab**：捲到 `scrollLeft = 0`（最左端）。
+- **最後一個 Tab**：捲到 `scrollLeft = scrollWidth`（最右端）。
+- **其餘 Tab**：計算使該 Tab 水平置中於 Tab Bar 的 `scrollLeft` 後捲過去。
 - 初次開啟：`instant`，直接定位，不觸發捲動動畫。
-- 切換 Tab：`smooth`，平滑捲動至目標 Tab。
+- 切換 Tab：`smooth`，平滑捲動。
 
 ### 手動左右捲動按鈕
 
@@ -200,4 +212,4 @@ tabBarRef.current?.scrollBy({ left: 80, behavior: 'smooth' });
 | Popup 高度動畫 | `offsetHeight` + CSS `transition` | 必須用 `px` 值，`height: auto` 無法動畫 |
 | 指示器定位 | `offsetLeft` / `offsetWidth` | `position: relative` 必須在 scroll 容器上 |
 | 指示器初始無動畫 | `useLayoutEffect` + `requestAnimationFrame` | 先 paint 位置，再啟用 transition |
-| Tab Bar 捲動 | `overflow-x: auto` + `scrollIntoView` | 隱藏 scrollbar 用 `scrollbar-width: none` |
+| Tab Bar 捲動 | `overflow-x: auto` + `scrollTo` | 首尾捲到邊界，其他置中；隱藏 scrollbar 用 `scrollbar-width: none` |
