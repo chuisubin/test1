@@ -1,6 +1,6 @@
 # Popup & Tab 關鍵技術文件
 
-> 本文件記錄 `Popup.tsx` 中兩項核心 UI 技術的實作原理與注意事項。
+> 本文件記錄 `Popup.tsx` 中核心 UI 技術的實作原理與注意事項。
 
 ---
 
@@ -18,19 +18,23 @@ Popup 的高度不是寫死的數值，而是**量測內容實際高度**後再�
 const contentRef = useRef<HTMLDivElement>(null);
 ```
 
-2. **在 `useLayoutEffect` 中量測高度**（每次 activeTab 改變時觸發）
+2. **用 `ResizeObserver` 持續監聽內容高度變化**（mount 一次，自動偵測所有原因）
 
 ```tsx
-useLayoutEffect(() => {
-  if (contentRef.current) {
-    const newHeight = contentRef.current.offsetHeight;
-    setHeight(newHeight + 'px');
-  }
-}, [activeTab]);
+useEffect(() => {
+  const el = contentRef.current;
+  if (!el) return;
+  const observer = new ResizeObserver(() => {
+    setHeight(el.offsetHeight + 'px');
+  });
+  observer.observe(el);
+  return () => observer.disconnect();
+}, []);
 ```
 
-- 用 `useLayoutEffect` 而非 `useEffect`，確保在瀏覽器 paint 前取得正確高度，避免閃爍。
-- `offsetHeight` 反映真實渲染高度，不受 CSS `height: auto` 限制。
+- 只需 mount 一次（`[]`），無需列舉依賴。
+- 任何原因導致內容高度改變（切換 Tab、Tab 內容動態增減、圖片載入等）都會自動觸發。
+- 比 `useLayoutEffect` + `activeTab` 更通用，不會漏掉非 Tab 切換引起的高度變化。
 
 3. **將高度套用到外層容器，並加入 CSS transition**
 
@@ -49,7 +53,7 @@ useLayoutEffect(() => {
 
 ### 效果
 
-切換 Tab 時，Popup 會平滑地伸縮到新內容的高度，無論內容高度是固定值或動態計算。
+Popup 會平滑地伸縮到內容的實際高度，無論是切換 Tab、內容動態變化或其他任何原因引起的高度改變。
 
 ---
 
@@ -209,7 +213,7 @@ tabBarRef.current?.scrollBy({ left: 80, behavior: 'smooth' });
 
 | 技術 | 核心 API | 關鍵注意事項 |
 |------|----------|-------------|
-| Popup 高度動畫 | `offsetHeight` + CSS `transition` | 必須用 `px` 值，`height: auto` 無法動畫 |
+| Popup 高度動畫 | `ResizeObserver` + CSS `transition` | 必須用 `px` 值，`height: auto` 無法動畫；`ResizeObserver` 可偵測所有高度變化 |
 | 指示器定位 | `offsetLeft` / `offsetWidth` | `position: relative` 必須在 scroll 容器上 |
 | 指示器初始無動畫 | `useLayoutEffect` + `requestAnimationFrame` | 先 paint 位置，再啟用 transition |
 | Tab Bar 捲動 | `overflow-x: auto` + `scrollTo` | 首尾捲到邊界，其他置中；隱藏 scrollbar 用 `scrollbar-width: none` |

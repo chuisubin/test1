@@ -34,12 +34,15 @@ export default function Popup({ title, color, onClose, onSwitchToBottom, initial
     setAnimated(false); // disable transition until position is set
   }, [initialTab]);
 
-  useLayoutEffect(() => {
-    if (contentRef.current) {
-      const newHeight = contentRef.current.offsetHeight;
-      setHeight(newHeight + 'px');
-    }
-  }, [activeTab]);
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      setHeight(el.offsetHeight + 'px');
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Set position before paint (no transition)
   useLayoutEffect(() => {
